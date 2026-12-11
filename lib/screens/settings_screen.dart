@@ -641,6 +641,43 @@ class _GoogleSheetsCard extends StatelessWidget {
                       label: const Text('Generate & Copy Resident Sheet ID'),
                     ),
                   ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E3A8A),
+                    ),
+                    onPressed: provider.isSyncing
+                        ? null
+                        : () async {
+                            final link =
+                                await provider.createViewerInviteLink();
+                            if (!context.mounted) return;
+                            final sheetId = provider.spreadsheetId;
+                            if (link == null || sheetId == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Invite failed: ${provider.syncError ?? ''}',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            final webUrl =
+                                'https://oprasannakumar.github.io/apartment-maintenance-app/?sheet=$sheetId';
+                            Share.share(
+                              'View ${provider.settings.apartmentName} Maintenance, Expenses & Contacts:\n\n'
+                              '$webUrl\n\n'
+                              'Open the link above to either use Web-Only Mode or Download the Android App.\n'
+                              'Sheet ID: $sheetId',
+                            );
+                          },
+                    icon: const Icon(Icons.share_outlined, size: 18),
+                    label: const Text('Share Resident Invite'),
+                  ),
+                ),
               ],
             ],
           ],

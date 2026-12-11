@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apartment Maintenance Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Landing / Choice Gate -->
+  <div id="landing-screen" class="landing-wrap">
+    <div class="landing-card">
+      <div class="brand-badge">🏢</div>
+      <h1 id="landing-title">Apartment Maintenance</h1>
+      <p class="landing-sub" id="landing-subtitle">
+        View monthly maintenance collections, society balance, expense logs, exigency funds, and important contacts.
+      </p>
+
+      <div id="sheet-input-box" class="sheet-input-box hidden">
+        <label for="manual-sheet-id">Enter Sheet ID or Invite Link</label>
+        <input id="manual-sheet-id" type="text" placeholder="Paste Sheet ID shared by your admin" />
+      </div>
+
+      <div class="landing-actions">
+        <button id="btn-web-mode" class="btn-primary">
+          <span>🌐</span>
+          <span>Use Web-Only Mode</span>
+        </button>
+        <a id="btn-download-app" class="btn-secondary" href="https://github.com/oprasannakumar/apartment-maintenance-app/releases/latest/download/ApartmentMaintenance_v2.apk" target="_blank" rel="noopener">
+          <span>📲</span>
+          <span>Download Android App</span>
+        </a>
+      </div>
+
+      <div id="landing-sheet-pill" class="sheet-pill hidden">
+        <span>Sheet ID:</span>
+        <code id="landing-sheet-code"></code>
+        <button id="btn-copy-sheet" class="copy-mini" type="button">Copy</button>
+      </div>
+
+      <p id="landing-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- Main Read-Only Web App -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
+      <div class="top-left">
+        <div id="society-name" class="society-name">Loading...</div>
+        <div id="society-meta" class="society-meta">View-Only Web Mode</div>
+      </div>
+      <div class="top-right">
+        <button id="btn-refresh" class="icon-btn" title="Refresh">↻</button>
+      </div>
+    </header>
+
+    <main id="tab-content" class="tab-content"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">⊞</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-tab="maintenance">
+        <span class="nav-icon">🏢</span>
+        <span>Maintenance</span>
+      </button>
+      <button class="nav-item" data-tab="expenses">
+        <span class="nav-icon">🧾</span>
+        <span>Expenses</span>
+      </button>
+      <button class="nav-item" data-tab="exigency">
+        <span class="nav-icon">📢</span>
+        <span>Exigency</span>
+      </button>
+      <button class="nav-item" data-tab="contacts">
+        <span class="nav-icon">📞</span>
+        <span>Contacts</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Sheet for Flat / Expense Details -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-sheet" class="modal-sheet"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
