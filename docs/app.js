@@ -2,6 +2,23 @@
   const params = new URLSearchParams(window.location.search);
   let sheetId = extractSheetId(params.get('sheet') || localStorage.getItem('apt_sheet_id') || '');
   let activeTab = 'dashboard';
+
+  // On Android, try opening the installed app first; fall back to this web page if not installed.
+  if (
+    sheetId &&
+    !params.get('web') &&
+    !sessionStorage.getItem('tried_app_' + sheetId) &&
+    /Android/i.test(navigator.userAgent)
+  ) {
+    sessionStorage.setItem('tried_app_' + sheetId, '1');
+    const fallbackUrl = new URL(window.location.href);
+    fallbackUrl.searchParams.set('web', '1');
+    const intentUrl =
+      `intent://join?sheet=${encodeURIComponent(sheetId)}` +
+      `#Intent;scheme=aptmaint;package=com.apartment.maintenance.v2;` +
+      `S.browser_fallback_url=${encodeURIComponent(fallbackUrl.toString())};end`;
+    window.location.replace(intentUrl);
+  }
   let selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selectedCategory = 'ALL';
   let refreshTimer = null;
