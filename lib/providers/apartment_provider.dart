@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../models/app_settings.dart';
 import '../models/exigency_model.dart';
@@ -12,6 +13,10 @@ import '../services/storage_service.dart';
 import '../utils/currency_formatter.dart';
 
 class ApartmentProvider extends ChangeNotifier {
+  static const MethodChannel _deepLinkChannel = MethodChannel(
+    'com.apartment.maintenance.v2/deep_link',
+  );
+
   final StorageService _storage = StorageService();
   final GoogleSheetsService _sheets = GoogleSheetsService();
 
@@ -67,11 +72,41 @@ class ApartmentProvider extends ChangeNotifier {
     _googleUser = await _sheets.initSilentSignIn();
     _lastSyncTime = await _sheets.getLastSyncTime();
     _spreadsheetId = await _sheets.getSavedSpreadsheetId();
+    _setupDeepLinkListener();
+    final initialLink = await _getInitialDeepLink();
+    if (initialLink != null &&
+        (!_settings.isSetupComplete || _settings.isViewerMode)) {
+      _isLoading = false;
+      notifyListeners();
+      await joinWithInvite(initialLink);
+      return;
+    }
     _isLoading = false;
     notifyListeners();
     if (isViewerMode && _googleUser != null) {
       unawaited(restoreFromSheets(silent: true));
       _startViewerAutoRefresh();
+    }
+  }
+
+  void _setupDeepLinkListener() {
+    _deepLinkChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onNewLink') {
+        final link = call.arguments as String?;
+        if (link != null &&
+            link.isNotEmpty &&
+            (!_settings.isSetupComplete || _settings.isViewerMode)) {
+          await joinWithInvite(link);
+        }
+      }
+    });
+  }
+
+  Future<String?> _getInitialDeepLink() async {
+    try {
+      return await _deepLinkChannel.invokeMethod<String>('getInitialLink');
+    } catch (_) {
+      return null;
     }
   }
 

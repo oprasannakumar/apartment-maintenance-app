@@ -37,6 +37,9 @@
   if (sheetId) {
     landingSheetPill.classList.remove('hidden');
     landingSheetCode.textContent = sheetId;
+    const openBtn = document.getElementById('btn-open-app');
+    openBtn.href = `aptmaint://join?sheet=${encodeURIComponent(sheetId)}`;
+    openBtn.classList.remove('hidden');
   } else {
     sheetInputBox.classList.remove('hidden');
   }
