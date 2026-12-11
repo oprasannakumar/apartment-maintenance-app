@@ -297,6 +297,48 @@ class GoogleSheetsService {
     return values.map((r) => List<dynamic>.from(r as List<dynamic>)).toList();
   }
 
+  Future<List<List<dynamic>>> _readPublicSheet(
+    String spreadsheetId,
+    String title,
+  ) async {
+    final encodedSheet = Uri.encodeComponent(title);
+    final resp = await http.get(
+      Uri.parse(
+        'https://docs.google.com/spreadsheets/d/$spreadsheetId/gviz/tq?tqx=out:json&sheet=$encodedSheet',
+      ),
+    );
+    if (resp.statusCode != 200) return [];
+    final text = resp.body;
+    final start = text.indexOf('{');
+    final end = text.lastIndexOf('}');
+    if (start == -1 || end == -1 || end <= start) return [];
+    final data = jsonDecode(text.substring(start, end + 1)) as Map<String, dynamic>;
+    if (data['status'] == 'error') return [];
+    final table = data['table'] as Map<String, dynamic>? ?? {};
+    final cols = (table['cols'] as List<dynamic>? ?? [])
+        .map((c) => ((c as Map<String, dynamic>)['label'] ?? '').toString())
+        .toList();
+    final rawRows = table['rows'] as List<dynamic>? ?? [];
+    final rows = rawRows.map((r) {
+      final cells = (r as Map<String, dynamic>)['c'] as List<dynamic>? ?? [];
+      return cells.map<dynamic>((cell) {
+        if (cell == null) return '';
+        final m = cell as Map<String, dynamic>;
+        final v = m['v'];
+        if (v == null) return '';
+        final f = m['f'];
+        if (f != null && v.toString().startsWith('Date(')) {
+          return f.toString();
+        }
+        return v;
+      }).toList();
+    }).toList();
+    if (cols.any((c) => c.trim().isNotEmpty)) {
+      return [cols, ...rows];
+    }
+    return rows;
+  }
+
   Future<void> syncAll({
     required AppSettings settings,
     required List<FlatModel> flats,
@@ -531,12 +573,27 @@ class GoogleSheetsService {
     );
   }
 
-  Future<RestoredBackupData> restoreAll() async {
-    final headers = await _authHeaders();
-    final spreadsheetId = await _findOrCreateSpreadsheet(headers);
+  Future<RestoredBackupData> restoreAll({bool publicOnly = false}) async {
+    late final Map<String, String> headers;
+    late final String spreadsheetId;
+    if (publicOnly) {
+      final saved = await getSavedSpreadsheetId();
+      if (saved == null || saved.isEmpty) {
+        throw Exception('No Sheet ID configured.');
+      }
+      spreadsheetId = saved;
+      headers = const {};
+    } else {
+      headers = await _authHeaders();
+      spreadsheetId = await _findOrCreateSpreadsheet(headers);
+    }
+
+    Future<List<List<dynamic>>> readTab(String title) => publicOnly
+        ? _readPublicSheet(spreadsheetId, title)
+        : _readSheet(spreadsheetId, title, headers);
 
     // 1. Settings
-    final settingsRows = await _readSheet(spreadsheetId, 'Settings', headers);
+    final settingsRows = await readTab('Settings');
     final settingsMap = <String, String>{};
     for (int i = 1; i < settingsRows.length; i++) {
       final row = settingsRows[i];
@@ -561,7 +618,7 @@ class GoogleSheetsService {
     );
 
     // 2. Flats
-    final flatRows = await _readSheet(spreadsheetId, 'Flats', headers);
+    final flatRows = await readTab('Flats');
     final flats = <FlatModel>[];
     for (int i = 1; i < flatRows.length; i++) {
       final r = flatRows[i];
@@ -627,7 +684,7 @@ class GoogleSheetsService {
     }
 
     // 3. Maintenance
-    final maintRows = await _readSheet(spreadsheetId, 'Maintenance', headers);
+    final maintRows = await readTab('Maintenance');
     final payments = <MaintenancePayment>[];
     for (int i = 1; i < maintRows.length; i++) {
       final r = maintRows[i];
@@ -660,7 +717,7 @@ class GoogleSheetsService {
     }
 
     // 4. Expenses
-    final expRows = await _readSheet(spreadsheetId, 'Expenses', headers);
+    final expRows = await readTab('Expenses');
     final expenses = <ExpenseModel>[];
     for (int i = 1; i < expRows.length; i++) {
       final r = expRows[i];
@@ -685,8 +742,7 @@ class GoogleSheetsService {
     }
 
     // 5. Exigency Funds
-    final indexRows =
-        await _readSheet(spreadsheetId, 'Exigency_Index', headers);
+    final indexRows = await readTab('Exigency_Index');
     final exigencyFunds = <ExigencyFund>[];
     for (int i = 1; i < indexRows.length; i++) {
       final r = indexRows[i];
@@ -701,7 +757,7 @@ class GoogleSheetsService {
           ? (DateTime.tryParse(r[5].toString()) ?? DateTime.now())
           : DateTime.now();
 
-      final fundRows = await _readSheet(spreadsheetId, sheetName, headers);
+      final fundRows = await readTab(sheetName);
       final fundPayments = <ExigencyFlatPayment>[];
       for (int j = 1; j < fundRows.length; j++) {
         final fr = fundRows[j];
@@ -743,8 +799,7 @@ class GoogleSheetsService {
     }
 
     // 6. Important Contacts
-    final contactRows =
-        await _readSheet(spreadsheetId, 'Important_Contacts', headers);
+    final contactRows = await readTab('Important_Contacts');
     final contacts = <ImportantContact>[];
     for (int i = 1; i < contactRows.length; i++) {
       final r = contactRows[i];

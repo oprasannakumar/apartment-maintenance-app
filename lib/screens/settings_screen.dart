@@ -382,7 +382,67 @@ class _GoogleSheetsCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            if (!isConnected) ...[
+            if (provider.isViewerMode) ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.visibility_outlined,
+                      color: Color(0xFF1E3A8A),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Resident View-Only Mode',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Text(
+                            'Auto-syncing from Sheet ID (No sign-in required)',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (provider.lastSyncTime != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Last synced: ${CurrencyFormatter.formatDate(provider.lastSyncTime!)} '
+                  '${provider.lastSyncTime!.hour.toString().padLeft(2, '0')}:'
+                  '${provider.lastSyncTime!.minute.toString().padLeft(2, '0')}',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+              ],
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: provider.isSyncing
+                      ? null
+                      : () => _confirmRestore(context, provider),
+                  icon: const Icon(Icons.refresh, size: 17),
+                  label: const Text('Refresh Data Now'),
+                ),
+              ),
+            ] else if (!isConnected) ...[
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

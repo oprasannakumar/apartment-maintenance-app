@@ -83,7 +83,7 @@ class ApartmentProvider extends ChangeNotifier {
     }
     _isLoading = false;
     notifyListeners();
-    if (isViewerMode && _googleUser != null) {
+    if (isViewerMode && _spreadsheetId != null) {
       unawaited(restoreFromSheets(silent: true));
       _startViewerAutoRefresh();
     }
@@ -112,10 +112,10 @@ class ApartmentProvider extends ChangeNotifier {
 
   void _startViewerAutoRefresh() {
     _viewerRefreshTimer?.cancel();
-    if (!isViewerMode || _googleUser == null) return;
+    if (!isViewerMode || _spreadsheetId == null) return;
     _viewerRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!isViewerMode ||
-          _googleUser == null ||
+          _spreadsheetId == null ||
           _isSyncing ||
           _isBackgroundRefreshing) {
         return;
@@ -184,9 +184,12 @@ class ApartmentProvider extends ChangeNotifier {
   }
 
   Future<bool> restoreFromSheets({bool silent = false}) async {
-    if (_googleUser == null) return false;
-    if (silent && (_isSyncing || _isBackgroundRefreshing)) return false;
     final keepViewerMode = _settings.isViewerMode;
+    if (!keepViewerMode && _googleUser == null) return false;
+    if (keepViewerMode && (_spreadsheetId == null || _spreadsheetId!.isEmpty)) {
+      return false;
+    }
+    if (silent && (_isSyncing || _isBackgroundRefreshing)) return false;
     if (silent) {
       _isBackgroundRefreshing = true;
     } else {
@@ -195,7 +198,7 @@ class ApartmentProvider extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final data = await _sheets.restoreAll();
+      final data = await _sheets.restoreAll(publicOnly: keepViewerMode);
       _settings = data.settings.copyWith(isViewerMode: keepViewerMode);
       _flats = data.flats;
       _payments = data.payments;
@@ -270,15 +273,13 @@ class ApartmentProvider extends ChangeNotifier {
     _syncError = null;
     notifyListeners();
     try {
-      _googleUser ??= await _sheets.signIn();
-      if (_googleUser == null) {
-        _syncError = 'Google Sign-In cancelled.';
-        _isSyncing = false;
-        notifyListeners();
-        return false;
-      }
       await _sheets.setSavedSpreadsheetId(sheetId);
-      final data = await _sheets.restoreAll();
+      final data = await _sheets.restoreAll(publicOnly: true);
+      if (data.flats.isEmpty) {
+        throw Exception(
+          'Could not read society data. Make sure the admin enabled viewer sharing.',
+        );
+      }
       _settings = data.settings.copyWith(
         isSetupComplete: true,
         isViewerMode: true,
