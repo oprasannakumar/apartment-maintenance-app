@@ -550,12 +550,18 @@
     `;
   }
 
+  function isCurrentMonth(d) {
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  }
+
   function monthBarHtml() {
+    const disabled = isCurrentMonth(selectedMonth);
     return `
       <div class="month-bar">
         <button id="prev-month" class="month-btn">‹</button>
         <strong>${formatMonth(selectedMonth)}</strong>
-        <button id="next-month" class="month-btn">›</button>
+        <button id="next-month" class="month-btn" ${disabled ? 'disabled style="opacity:0.35;cursor:default"' : ''}>›</button>
       </div>
     `;
   }
@@ -566,6 +572,7 @@
       render();
     });
     document.getElementById('next-month')?.addEventListener('click', () => {
+      if (isCurrentMonth(selectedMonth)) return;
       selectedMonth = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() + 1, 1);
       render();
     });

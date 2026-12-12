@@ -390,8 +390,17 @@ class ApartmentProvider extends ChangeNotifier {
     _autoSync(() => _sheets.syncSettingsAndFlats(_settings, _flats));
   }
 
+  bool get isCurrentMonth {
+    final now = DateTime.now();
+    return _selectedMonth.year == now.year &&
+        _selectedMonth.month == now.month;
+  }
+
   void setSelectedMonth(DateTime month) {
-    _selectedMonth = DateTime(month.year, month.month);
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+    final target = DateTime(month.year, month.month);
+    _selectedMonth = target.isAfter(currentMonth) ? currentMonth : target;
     notifyListeners();
   }
 

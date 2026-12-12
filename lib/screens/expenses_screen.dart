@@ -70,10 +70,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               ),
               IconButton(
                 icon: const Icon(Icons.chevron_right),
-                onPressed: () {
-                  final m = provider.selectedMonth;
-                  provider.setSelectedMonth(DateTime(m.year, m.month + 1));
-                },
+                onPressed: provider.isCurrentMonth
+                    ? null
+                    : () {
+                        final m = provider.selectedMonth;
+                        provider.setSelectedMonth(
+                          DateTime(m.year, m.month + 1),
+                        );
+                      },
               ),
             ],
           ),

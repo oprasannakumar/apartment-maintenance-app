@@ -149,29 +149,39 @@ class _DashboardTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _pickMonth(context, provider),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade300),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
-                          color: Color(0xFF1E3A8A),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          final m = provider.selectedMonth;
+                          provider.setSelectedMonth(
+                            DateTime(m.year, m.month - 1),
+                          );
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.chevron_left,
+                            size: 18,
+                            color: Color(0xFF1E3A8A),
+                          ),
                         ),
-                        const SizedBox(width: 5),
-                        Text(
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
                           CurrencyFormatter.formatShortMonthYear(
                             provider.selectedMonth,
                           ),
@@ -181,8 +191,29 @@ class _DashboardTab extends StatelessWidget {
                             color: Color(0xFF1E3A8A),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: provider.isCurrentMonth
+                            ? null
+                            : () {
+                                final m = provider.selectedMonth;
+                                provider.setSelectedMonth(
+                                  DateTime(m.year, m.month + 1),
+                                );
+                              },
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: provider.isCurrentMonth
+                                ? Colors.grey.shade300
+                                : const Color(0xFF1E3A8A),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -753,21 +784,6 @@ class _DashboardTab extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _pickMonth(
-    BuildContext context,
-    ApartmentProvider provider,
-  ) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: provider.selectedMonth,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2035),
-    );
-    if (picked != null) {
-      provider.setSelectedMonth(picked);
-    }
   }
 }
 
