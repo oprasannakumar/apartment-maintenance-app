@@ -8,6 +8,7 @@ import '../widgets/add_expense_sheet.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/edit_balance_dialog.dart';
 import '../widgets/expense_tile_widget.dart';
+import '../widgets/month_picker_dialog.dart';
 import 'exigency_screen.dart';
 import 'expenses_screen.dart';
 import 'floors_maintenance_screen.dart';
@@ -179,16 +180,31 @@ class _DashboardTab extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          CurrencyFormatter.formatShortMonthYear(
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () async {
+                          final picked = await showMonthPickerDialog(
+                            context,
                             provider.selectedMonth,
+                          );
+                          if (picked != null) {
+                            provider.setSelectedMonth(picked);
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
                           ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E3A8A),
+                          child: Text(
+                            CurrencyFormatter.formatShortMonthYear(
+                              provider.selectedMonth,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1E3A8A),
+                            ),
                           ),
                         ),
                       ),

@@ -5,6 +5,7 @@ import '../providers/apartment_provider.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/add_expense_sheet.dart';
 import '../widgets/expense_tile_widget.dart';
+import '../widgets/month_picker_dialog.dart';
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -60,12 +61,30 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   provider.setSelectedMonth(DateTime(m.year, m.month - 1));
                 },
               ),
-              Text(
-                CurrencyFormatter.formatMonthYear(provider.selectedMonth),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E3A8A),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () async {
+                  final picked = await showMonthPickerDialog(
+                    context,
+                    provider.selectedMonth,
+                  );
+                  if (picked != null) {
+                    provider.setSelectedMonth(picked);
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    CurrencyFormatter.formatMonthYear(provider.selectedMonth),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E3A8A),
+                    ),
+                  ),
                 ),
               ),
               IconButton(

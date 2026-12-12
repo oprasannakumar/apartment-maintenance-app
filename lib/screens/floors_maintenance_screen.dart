@@ -5,6 +5,7 @@ import '../providers/apartment_provider.dart';
 import '../utils/currency_formatter.dart';
 import '../widgets/edit_flat_dialog.dart';
 import '../widgets/floor_grid_widget.dart';
+import '../widgets/month_picker_dialog.dart';
 import '../widgets/record_payment_sheet.dart';
 
 class FloorsMaintenanceScreen extends StatefulWidget {
@@ -74,11 +75,31 @@ class _FloorsMaintenanceScreenState extends State<FloorsMaintenanceScreen> {
                       provider.setSelectedMonth(DateTime(m.year, m.month - 1));
                     },
                   ),
-                  Text(
-                    CurrencyFormatter.formatMonthYear(provider.selectedMonth),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () async {
+                      final picked = await showMonthPickerDialog(
+                        context,
+                        provider.selectedMonth,
+                      );
+                      if (picked != null) {
+                        provider.setSelectedMonth(picked);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        CurrencyFormatter.formatMonthYear(
+                          provider.selectedMonth,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                   IconButton(
