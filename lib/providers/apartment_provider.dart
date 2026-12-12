@@ -199,7 +199,14 @@ class ApartmentProvider extends ChangeNotifier {
     }
     try {
       final data = await _sheets.restoreAll(publicOnly: keepViewerMode);
-      _settings = data.settings.copyWith(isViewerMode: keepViewerMode);
+      if (silent && data.flats.isEmpty) {
+        _isBackgroundRefreshing = false;
+        return false;
+      }
+      _settings = data.settings.copyWith(
+        isViewerMode: keepViewerMode,
+        isSetupComplete: keepViewerMode ? true : data.settings.isSetupComplete,
+      );
       _flats = data.flats;
       _payments = data.payments;
       _expenses = data.expenses;

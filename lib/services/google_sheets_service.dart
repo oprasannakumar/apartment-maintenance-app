@@ -330,6 +330,9 @@ class GoogleSheetsService {
         if (f != null && v.toString().startsWith('Date(')) {
           return f.toString();
         }
+        if (v is num && v == v.toInt()) {
+          return v.toInt().toString();
+        }
         return v;
       }).toList();
     }).toList();
