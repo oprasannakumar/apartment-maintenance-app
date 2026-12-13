@@ -165,15 +165,29 @@
 
     const sMap = {};
     settingsRows.forEach((r) => {
-      if (r.length >= 2) sMap[String(r[0]).trim()] = String(r[1]).trim();
+      if (r.length >= 2) {
+        const k = String(r[0]).trim();
+        const v = String(r[1]).trim();
+        if (k && v) {
+          sMap[k] = v;
+          sMap[k.toLowerCase()] = v;
+        }
+      }
     });
+    const resolvedName =
+      sMap.apartmentName ||
+      sMap.apartmentname ||
+      sMap['apartment name'] ||
+      sMap.societyName ||
+      sMap.societyname ||
+      '';
     state.settings = {
-      apartmentName: sMap.apartmentName || 'Apartment Society',
-      totalFloors: parseInt(sMap.totalFloors || '5', 10) || 5,
-      flatsPerFloor: parseInt(sMap.flatsPerFloor || '4', 10) || 4,
-      occupiedRate: parseFloat(sMap.occupiedRate || '1500') || 1500,
-      vacantRate: parseFloat(sMap.vacantRate || '1000') || 1000,
-      openingBalance: parseFloat(sMap.openingBalance || '0') || 0,
+      apartmentName: resolvedName || state.settings.apartmentName || 'My Apartment',
+      totalFloors: parseInt(sMap.totalFloors || sMap.totalfloors || '5', 10) || 5,
+      flatsPerFloor: parseInt(sMap.flatsPerFloor || sMap.flatsperfloor || '4', 10) || 4,
+      occupiedRate: parseFloat(sMap.occupiedRate || sMap.occupiedrate || '1500') || 1500,
+      vacantRate: parseFloat(sMap.vacantRate || sMap.vacantrate || '1000') || 1000,
+      openingBalance: parseFloat(sMap.openingBalance || sMap.openingbalance || '0') || 0,
     };
 
     state.flats = flatRows
@@ -258,6 +272,7 @@
       }));
 
     state.lastLoaded = new Date();
+    document.title = state.settings.apartmentName;
     document.getElementById('society-name').textContent = state.settings.apartmentName;
     document.getElementById('society-meta').textContent =
       `View-Only Web • ${state.settings.totalFloors} Floors • ${state.flats.length} Flats`;
@@ -479,7 +494,7 @@
           <div style="font-size:11.5px;font-weight:600;margin-bottom:10px">${paidCnt} / ${f.payments.length} Flats Paid (${pct}%)</div>
           <div class="flat-grid">
             ${f.payments.map((p) => `
-              <div class="flat-tile ${p.isPaid ? 'paid' : 'pending'}">
+              <div class="flat-tile square ${p.isPaid ? 'paid' : 'pending'}">
                 <div class="flat-num">${escapeHtml(p.flatNumber)}</div>
                 <span class="flat-badge">${p.isPaid ? 'PAID' : 'PENDING'}</span>
               </div>
@@ -494,13 +509,15 @@
     const impHtml = state.contacts.length
       ? state.contacts.map((c) => `
           <div class="card">
-            <div class="list-row">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
               <div>
-                <div style="font-weight:700;font-size:14.5px">${escapeHtml(c.name)}</div>
-                <div style="font-size:11px;color:#1e40af;font-weight:700">${escapeHtml(c.category)}</div>
-                <div style="font-size:12.5px;color:#475569">${escapeHtml(c.phone)}</div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="font-weight:700;font-size:14.5px">${escapeHtml(c.name)}</span>
+                  ${c.phone ? `<a class="call-mini" href="tel:${escapeHtml(c.phone)}" title="Call ${escapeHtml(c.name)}">📞</a>` : ''}
+                </div>
+                <div style="font-size:11px;color:#1e40af;font-weight:700;margin-top:2px">${escapeHtml(c.category)}</div>
+                <div style="font-size:12.5px;color:#475569;margin-top:2px">${escapeHtml(c.phone)}</div>
               </div>
-              <a class="call-btn" href="tel:${escapeHtml(c.phone)}">📞 Call</a>
             </div>
           </div>
         `).join('')
@@ -512,17 +529,19 @@
       const isTenant = occ && occupiedByForMonth(f, mKey) === 'tenant';
       return `
         <div class="card">
-          <div class="list-row">
-            <div>
-              <div style="font-weight:800">Flat ${escapeHtml(f.flatNumber)} (${occ ? (isTenant ? 'Tenant' : 'Owner') : 'Vacant'})</div>
-              <div style="font-size:12px;color:#475569">Owner: ${escapeHtml(f.ownerName || 'Not set')} ${f.ownerPhone ? '• ' + escapeHtml(f.ownerPhone) : ''}</div>
-              ${isTenant ? `<div style="font-size:12px;color:#475569">Tenant: ${escapeHtml(f.residentName || 'Not set')} ${f.phone ? '• ' + escapeHtml(f.phone) : ''}</div>` : ''}
-            </div>
-            <div style="display:flex;flex-direction:column;gap:4px">
-              ${f.ownerPhone ? `<a class="call-btn" href="tel:${escapeHtml(f.ownerPhone)}">📞 Owner</a>` : ''}
-              ${isTenant && f.phone ? `<a class="call-btn" href="tel:${escapeHtml(f.phone)}">📞 Tenant</a>` : ''}
-            </div>
+          <div style="font-weight:800;font-size:14.5px;margin-bottom:4px">
+            Flat ${escapeHtml(f.flatNumber)} <span style="font-weight:600;color:#64748b;font-size:12px">(${occ ? (isTenant ? 'Tenant' : 'Owner') : 'Vacant'})</span>
           </div>
+          <div class="contact-line">
+            <span>Owner: <strong>${escapeHtml(f.ownerName || 'Not set')}</strong>${f.ownerPhone ? ' • ' + escapeHtml(f.ownerPhone) : ''}</span>
+            ${f.ownerPhone ? `<a class="call-mini" href="tel:${escapeHtml(f.ownerPhone)}" title="Call Owner">📞</a>` : ''}
+          </div>
+          ${isTenant ? `
+            <div class="contact-line">
+              <span>Tenant: <strong>${escapeHtml(f.residentName || 'Not set')}</strong>${f.phone ? ' • ' + escapeHtml(f.phone) : ''}</span>
+              ${f.phone ? `<a class="call-mini" href="tel:${escapeHtml(f.phone)}" title="Call Tenant">📞</a>` : ''}
+            </div>
+          ` : ''}
         </div>
       `;
     }).join('');

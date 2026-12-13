@@ -405,6 +405,20 @@ body {
   color: var(--red);
 }
 
+.flat-tile.square {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+.flat-tile.square .flat-badge {
+  width: 78%;
+}
+
 .flat-num {
   font-size: 13px;
   font-weight: 800;
@@ -485,15 +499,41 @@ body {
 .call-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--green-bg);
+  color: var(--green);
+  border: 1px solid var(--green-border);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.call-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   background: var(--green-bg);
   color: var(--green);
   border: 1px solid var(--green-border);
   text-decoration: none;
   font-size: 12px;
-  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.contact-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #475569;
 }
 
 /* Bottom Navigation */
