@@ -136,7 +136,7 @@ class _RecordPaymentSheetState extends State<RecordPaymentSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Flat ${widget.flat.flatNumber} • Floor ${widget.flat.floor}',
+                        'Flat ${widget.flat.displayLabel} • ${widget.flat.effectiveFloorLabel}',
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,

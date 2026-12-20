@@ -10,6 +10,8 @@ class FlatModel {
   final String ownerPhone;
   final String residentName;
   final String phone;
+  final String block;
+  final String floorLabel;
 
   const FlatModel({
     required this.id,
@@ -23,7 +25,13 @@ class FlatModel {
     this.ownerPhone = '',
     this.residentName = '',
     this.phone = '',
+    this.block = '',
+    this.floorLabel = '',
   });
+
+  String get displayLabel => block.isEmpty ? flatNumber : '$block - $flatNumber';
+  String get effectiveFloorLabel =>
+      floorLabel.isNotEmpty ? floorLabel : (floor == 0 ? 'GF' : 'Floor $floor');
 
   bool get isTenantOccupied => isOccupied && occupiedBy == 'tenant';
 
@@ -85,6 +93,8 @@ class FlatModel {
     String? ownerPhone,
     String? residentName,
     String? phone,
+    String? block,
+    String? floorLabel,
   }) {
     return FlatModel(
       id: id ?? this.id,
@@ -98,6 +108,8 @@ class FlatModel {
       ownerPhone: ownerPhone ?? this.ownerPhone,
       residentName: residentName ?? this.residentName,
       phone: phone ?? this.phone,
+      block: block ?? this.block,
+      floorLabel: floorLabel ?? this.floorLabel,
     );
   }
 
@@ -113,6 +125,8 @@ class FlatModel {
         'ownerPhone': ownerPhone,
         'residentName': residentName,
         'phone': phone,
+        'block': block,
+        'floorLabel': floorLabel,
       };
 
   factory FlatModel.fromJson(Map<String, dynamic> json) {
@@ -130,6 +144,8 @@ class FlatModel {
       ownerPhone: json['ownerPhone'] as String? ?? '',
       residentName: json['residentName'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
+      block: json['block'] as String? ?? '',
+      floorLabel: json['floorLabel'] as String? ?? '',
     );
   }
 }

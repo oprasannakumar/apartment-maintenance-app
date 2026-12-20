@@ -66,6 +66,10 @@ class ApartmentProvider extends ChangeNotifier {
       _flats = generateDefaultFlats(
         _settings.totalFloors,
         _settings.flatsPerFloor,
+        blocks: _settings.blocks,
+        namingStyle: _settings.namingStyle,
+        groundFloorMode: _settings.groundFloorMode,
+        floorLabels: _settings.floorLabels,
       );
       await _storage.saveFlats(_flats);
     }
@@ -334,19 +338,120 @@ class ApartmentProvider extends ChangeNotifier {
     });
   }
 
-  List<FlatModel> generateDefaultFlats(int totalFloors, int flatsPerFloor) {
+  static String defaultFloorLabel(
+    int floor,
+    String groundFloorMode,
+    String namingStyle,
+  ) {
+    if (groundFloorMode == 'cellar_then_gf') {
+      if (floor == 0) return 'Cellar';
+      if (floor == 1) return 'GF';
+      if (floor == 2) return 'FF';
+      if (floor == 3) return 'SF';
+      if (floor == 4) return 'TF';
+      return '${floor - 1}F';
+    }
+    if (groundFloorMode == 'gf') {
+      if (floor == 0) return 'GF';
+      if (floor == 1) return 'FF';
+      if (floor == 2) return 'SF';
+      if (floor == 3) return 'TF';
+      return '${floor}F';
+    }
+    if (namingStyle == 'floor_prefix') {
+      if (floor == 1) return 'FF';
+      if (floor == 2) return 'SF';
+      if (floor == 3) return 'TF';
+      return '${floor}F';
+    }
+    return 'Floor $floor';
+  }
+
+  static String _flatPrefixForFloor(int floor, String groundFloorMode) {
+    if (groundFloorMode == 'cellar_then_gf') {
+      if (floor == 0) return 'C';
+      if (floor == 1) return 'GF';
+      if (floor == 2) return 'FF';
+      if (floor == 3) return 'SF';
+      if (floor == 4) return 'TF';
+      return '${floor - 1}F';
+    }
+    if (groundFloorMode == 'gf') {
+      if (floor == 0) return 'GF';
+      if (floor == 1) return 'FF';
+      if (floor == 2) return 'SF';
+      if (floor == 3) return 'TF';
+      return '${floor}F';
+    }
+    if (floor == 1) return 'FF';
+    if (floor == 2) return 'SF';
+    if (floor == 3) return 'TF';
+    return '${floor}F';
+  }
+
+  static String defaultFlatNumber({
+    required int floor,
+    required int unit,
+    required String namingStyle,
+    required String groundFloorMode,
+  }) {
+    if (namingStyle == 'floor_prefix') {
+      return '${_flatPrefixForFloor(floor, groundFloorMode)}$unit';
+    }
+    final unitStr = unit.toString().padLeft(2, '0');
+    if (groundFloorMode == 'cellar_then_gf') {
+      if (floor == 0) return 'C$unitStr';
+      if (floor == 1) return 'G$unitStr';
+      return '${floor - 1}$unitStr';
+    }
+    if (groundFloorMode == 'gf') {
+      if (floor == 0) return 'G$unitStr';
+      return '$floor$unitStr';
+    }
+    return '$floor$unitStr';
+  }
+
+  List<FlatModel> generateDefaultFlats(
+    int totalFloors,
+    int flatsPerFloor, {
+    List<String> blocks = const [],
+    String namingStyle = 'numeric',
+    String groundFloorMode = 'none',
+    List<String> floorLabels = const [],
+  }) {
     final generated = <FlatModel>[];
-    for (int floor = 1; floor <= totalFloors; floor++) {
-      for (int unit = 1; unit <= flatsPerFloor; unit++) {
-        final flatNum = '$floor${unit.toString().padLeft(2, '0')}';
-        generated.add(
-          FlatModel(
-            id: flatNum,
-            flatNumber: flatNum,
+    final startFloor =
+        (groundFloorMode == 'gf' || groundFloorMode == 'cellar_then_gf') ? 0 : 1;
+    final endFloor = startFloor + totalFloors - 1;
+    final activeBlocks = blocks.where((b) => b.trim().isNotEmpty).toList();
+    final blockList = activeBlocks.isEmpty ? <String>[''] : activeBlocks;
+
+    for (final block in blockList) {
+      for (int i = 0; i < totalFloors; i++) {
+        final floor = startFloor + i;
+        if (floor > endFloor) break;
+        final label = (i < floorLabels.length && floorLabels[i].trim().isNotEmpty)
+            ? floorLabels[i].trim()
+            : defaultFloorLabel(floor, groundFloorMode, namingStyle);
+        for (int unit = 1; unit <= flatsPerFloor; unit++) {
+          final flatNum = defaultFlatNumber(
             floor: floor,
-            isOccupied: true,
-          ),
-        );
+            unit: unit,
+            namingStyle: namingStyle,
+            groundFloorMode: groundFloorMode,
+          );
+          final id = block.isEmpty ? flatNum : '$block-$flatNum';
+          generated.add(
+            FlatModel(
+              id: id,
+              flatNumber: flatNum,
+              floor: floor,
+              block: block,
+              floorLabel: label,
+              isOccupied: true,
+            ),
+          );
+        }
       }
     }
     return generated;
@@ -359,7 +464,13 @@ class ApartmentProvider extends ChangeNotifier {
     required double occupiedRate,
     required double vacantRate,
     required double openingBalance,
+    List<String> blocks = const [],
+    String namingStyle = 'numeric',
+    String groundFloorMode = 'none',
+    List<String> floorLabels = const [],
   }) async {
+    final cleanBlocks =
+        blocks.map((b) => b.trim()).where((b) => b.isNotEmpty).toList();
     _settings = AppSettings(
       apartmentName: apartmentName,
       totalFloors: totalFloors,
@@ -368,8 +479,19 @@ class ApartmentProvider extends ChangeNotifier {
       vacantRate: vacantRate,
       openingBalance: openingBalance,
       isSetupComplete: true,
+      blocks: cleanBlocks,
+      namingStyle: namingStyle,
+      groundFloorMode: groundFloorMode,
+      floorLabels: floorLabels,
     );
-    _flats = generateDefaultFlats(totalFloors, flatsPerFloor);
+    _flats = generateDefaultFlats(
+      totalFloors,
+      flatsPerFloor,
+      blocks: cleanBlocks,
+      namingStyle: namingStyle,
+      groundFloorMode: groundFloorMode,
+      floorLabels: floorLabels,
+    );
     await _storage.saveSettings(_settings);
     await _storage.saveFlats(_flats);
     notifyListeners();
@@ -404,8 +526,49 @@ class ApartmentProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<FlatModel> getFlatsForFloor(int floor) {
-    return _flats.where((f) => f.floor == floor).toList()
+  List<String> get availableBlocks {
+    if (_settings.blocks.isNotEmpty) return _settings.blocks;
+    final found = <String>[];
+    for (final f in _flats) {
+      if (f.block.isNotEmpty && !found.contains(f.block)) {
+        found.add(f.block);
+      }
+    }
+    return found;
+  }
+
+  List<int> getFloorsForBlock([String? block]) {
+    final scoped = (block != null && block.isNotEmpty)
+        ? _flats.where((f) => f.block == block)
+        : _flats;
+    final floors = scoped.map((f) => f.floor).toSet().toList()..sort();
+    return floors;
+  }
+
+  String floorLabelFor(int floor, [String? block]) {
+    final scoped = _flats.where(
+      (f) =>
+          f.floor == floor &&
+          (block == null || block.isEmpty || f.block == block),
+    );
+    for (final f in scoped) {
+      if (f.floorLabel.isNotEmpty) return f.floorLabel;
+    }
+    return defaultFloorLabel(
+      floor,
+      _settings.groundFloorMode,
+      _settings.namingStyle,
+    );
+  }
+
+  List<FlatModel> getFlatsForFloor(int floor, {String? block}) {
+    return _flats
+        .where(
+          (f) =>
+              f.floor == floor &&
+              (block == null || block.isEmpty || f.block == block),
+        )
+        .toList()
       ..sort((a, b) => a.flatNumber.compareTo(b.flatNumber));
   }
 
@@ -730,11 +893,11 @@ class ApartmentProvider extends ChangeNotifier {
       if (payment != null) {
         collected += payment.amountPaid;
         paidFlats.add(
-          '${flat.flatNumber} (${CurrencyFormatter.format(payment.amountPaid)})',
+          '${flat.displayLabel} (${CurrencyFormatter.format(payment.amountPaid)})',
         );
       } else {
         pendingFlats.add(
-          '${flat.flatNumber} (${CurrencyFormatter.format(expectedFeeForFlat(flat))})',
+          '${flat.displayLabel} (${CurrencyFormatter.format(expectedFeeForFlat(flat))})',
         );
       }
     }

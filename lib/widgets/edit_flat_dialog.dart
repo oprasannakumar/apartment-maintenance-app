@@ -15,6 +15,9 @@ class EditFlatDialog extends StatefulWidget {
 class _EditFlatDialogState extends State<EditFlatDialog> {
   late bool _isOccupied;
   late String _occupiedBy;
+  late TextEditingController _flatNumberCtrl;
+  late TextEditingController _blockCtrl;
+  late TextEditingController _floorLabelCtrl;
   late TextEditingController _ownerCtrl;
   late TextEditingController _ownerPhoneCtrl;
   late TextEditingController _residentCtrl;
@@ -25,6 +28,9 @@ class _EditFlatDialogState extends State<EditFlatDialog> {
     super.initState();
     _isOccupied = widget.flat.isOccupied;
     _occupiedBy = widget.flat.occupiedBy;
+    _flatNumberCtrl = TextEditingController(text: widget.flat.flatNumber);
+    _blockCtrl = TextEditingController(text: widget.flat.block);
+    _floorLabelCtrl = TextEditingController(text: widget.flat.floorLabel);
     _ownerCtrl = TextEditingController(text: widget.flat.ownerName);
     _ownerPhoneCtrl = TextEditingController(text: widget.flat.ownerPhone);
     _residentCtrl = TextEditingController(text: widget.flat.residentName);
@@ -33,6 +39,9 @@ class _EditFlatDialogState extends State<EditFlatDialog> {
 
   @override
   void dispose() {
+    _flatNumberCtrl.dispose();
+    _blockCtrl.dispose();
+    _floorLabelCtrl.dispose();
     _ownerCtrl.dispose();
     _ownerPhoneCtrl.dispose();
     _residentCtrl.dispose();
@@ -45,12 +54,46 @@ class _EditFlatDialogState extends State<EditFlatDialog> {
     final isTenant = _isOccupied && _occupiedBy == 'tenant';
 
     return AlertDialog(
-      title: Text('Edit Flat ${widget.flat.flatNumber}'),
+      title: Text('Edit Flat ${widget.flat.displayLabel}'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _flatNumberCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Flat No.',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _floorLabelCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Floor Label',
+                      hintText: 'GF, FF, 1...',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _blockCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Block / Tower (Optional)',
+                hintText: 'e.g. Block A',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 6),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Occupied Flat'),
@@ -161,8 +204,13 @@ class _EditFlatDialogState extends State<EditFlatDialog> {
             backgroundColor: const Color(0xFF1E3A8A),
           ),
           onPressed: () {
+            final nextFlatNum = _flatNumberCtrl.text.trim();
             widget.onSave(
               widget.flat.copyWith(
+                flatNumber:
+                    nextFlatNum.isEmpty ? widget.flat.flatNumber : nextFlatNum,
+                block: _blockCtrl.text.trim(),
+                floorLabel: _floorLabelCtrl.text.trim(),
                 isOccupied: _isOccupied,
                 occupiedBy: _occupiedBy,
                 ownerName: _ownerCtrl.text.trim(),

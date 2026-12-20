@@ -6,6 +6,8 @@ import 'flat_tile_widget.dart';
 
 class FloorGridWidget extends StatelessWidget {
   final int floor;
+  final String? floorLabel;
+  final String? blockName;
   final List<FlatModel> flats;
   final ApartmentProvider provider;
   final void Function(FlatModel flat) onFlatTap;
@@ -14,6 +16,8 @@ class FloorGridWidget extends StatelessWidget {
   const FloorGridWidget({
     super.key,
     required this.floor,
+    this.floorLabel,
+    this.blockName,
     required this.flats,
     required this.provider,
     required this.onFlatTap,
@@ -56,7 +60,10 @@ class FloorGridWidget extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'FLOOR $floor',
+                        ((floorLabel != null && floorLabel!.isNotEmpty)
+                                ? floorLabel!
+                                : provider.floorLabelFor(floor, blockName))
+                            .toUpperCase(),
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

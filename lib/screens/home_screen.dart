@@ -140,7 +140,7 @@ class _DashboardTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${settings.totalFloors} Floors • ${settings.flatsPerFloor} Flats/Row (${provider.flats.length} Units)',
+                        '${settings.blocks.isNotEmpty ? '${settings.blocks.length} Blocks • ' : ''}${settings.totalFloors} Floors • ${settings.flatsPerFloor} Flats/Row (${provider.flats.length} Units)',
                         style: TextStyle(
                           fontSize: 11,
                           color: Colors.grey.shade600,

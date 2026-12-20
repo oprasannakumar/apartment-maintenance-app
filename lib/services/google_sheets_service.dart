@@ -419,11 +419,21 @@ class GoogleSheetsService {
       ['openingBalance', settings.openingBalance],
       ['isSetupComplete', settings.isSetupComplete],
       ['hidePhonesForViewers', settings.hidePhonesForViewers],
+      ['blocks', jsonEncode(settings.blocks)],
+      ['namingStyle', settings.namingStyle],
+      ['groundFloorMode', settings.groundFloorMode],
+      ['floorLabels', jsonEncode(settings.floorLabels)],
     ];
     await _clearAndWriteSheet(spreadsheetId, 'Settings', settingsRows, headers);
 
     final sortedFlats = [...flats]
-      ..sort((a, b) => a.flatNumber.compareTo(b.flatNumber));
+      ..sort((a, b) {
+        final blkCmp = a.block.compareTo(b.block);
+        if (blkCmp != 0) return blkCmp;
+        final flrCmp = a.floor.compareTo(b.floor);
+        if (flrCmp != 0) return flrCmp;
+        return a.flatNumber.compareTo(b.flatNumber);
+      });
     final flatRows = <List<dynamic>>[
       [
         'Flat Number',
@@ -436,6 +446,8 @@ class GoogleSheetsService {
         'Resident Phone',
         'Monthly Occupancy',
         'Monthly Occupied By',
+        'Block',
+        'Floor Label',
       ],
       ...sortedFlats.map((f) => [
             f.flatNumber,
@@ -448,6 +460,8 @@ class GoogleSheetsService {
             f.phone,
             jsonEncode(f.monthlyOccupancy),
             jsonEncode(f.monthlyOccupiedBy),
+            f.block,
+            f.floorLabel,
           ]),
     ];
     await _clearAndWriteSheet(spreadsheetId, 'Flats', flatRows, headers);
@@ -466,7 +480,7 @@ class GoogleSheetsService {
       ['Month', 'Flat', 'Status', 'Amount', 'Payment Date', 'Paid Via', 'Notes'],
       ...sorted.map((p) => [
             p.monthKey,
-            p.flatNumber,
+            p.flatId.isNotEmpty ? p.flatId : p.flatNumber,
             p.isPaid ? 'PAID' : 'PENDING',
             p.amountPaid,
             p.paidDate != null ? _dateFmt.format(p.paidDate!) : '',
@@ -604,6 +618,20 @@ class GoogleSheetsService {
         settingsMap[row[0].toString()] = row[1].toString();
       }
     }
+    List<String> parsedStringList(String? raw) {
+      if (raw == null || raw.trim().isEmpty) return const [];
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        return decoded.map((e) => e.toString()).toList();
+      } catch (_) {
+        return raw
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    }
+
     final settings = AppSettings(
       apartmentName: settingsMap['apartmentName'] ?? 'My Apartment',
       totalFloors: int.tryParse(settingsMap['totalFloors'] ?? '') ?? 5,
@@ -618,6 +646,10 @@ class GoogleSheetsService {
       hidePhonesForViewers:
           (settingsMap['hidePhonesForViewers'] ?? 'false').toLowerCase() ==
               'true',
+      blocks: parsedStringList(settingsMap['blocks']),
+      namingStyle: settingsMap['namingStyle'] ?? 'numeric',
+      groundFloorMode: settingsMap['groundFloorMode'] ?? 'none',
+      floorLabels: parsedStringList(settingsMap['floorLabels']),
     );
 
     // 2. Flats
@@ -648,11 +680,16 @@ class GoogleSheetsService {
             monthBy = decoded.map((k, v) => MapEntry(k, v.toString()));
           } catch (_) {}
         }
+        final block = r.length > 10 ? r[10].toString().trim() : '';
+        final floorLabel = r.length > 11 ? r[11].toString().trim() : '';
+        final flatId = block.isEmpty ? flatNo : '$block-$flatNo';
         flats.add(
           FlatModel(
-            id: flatNo,
+            id: flatId,
             flatNumber: flatNo,
             floor: int.tryParse(r.length > 1 ? r[1].toString() : '') ?? 1,
+            block: block,
+            floorLabel: floorLabel,
             isOccupied:
                 (r.length > 2 ? r[2].toString() : 'YES').toUpperCase() != 'NO',
             occupiedBy: occByRaw == 'tenant' ? 'tenant' : 'owner',
@@ -665,11 +702,16 @@ class GoogleSheetsService {
           ),
         );
       } else {
+        final block = r.length > 10 ? r[10].toString().trim() : '';
+        final floorLabel = r.length > 11 ? r[11].toString().trim() : '';
+        final flatId = block.isEmpty ? flatNo : '$block-$flatNo';
         flats.add(
           FlatModel(
-            id: flatNo,
+            id: flatId,
             flatNumber: flatNo,
             floor: int.tryParse(r.length > 1 ? r[1].toString() : '') ?? 1,
+            block: block,
+            floorLabel: floorLabel,
             isOccupied:
                 (r.length > 2 ? r[2].toString() : 'YES').toUpperCase() != 'NO',
             ownerName: r.length > 3 ? r[3].toString() : '',
@@ -704,11 +746,17 @@ class GoogleSheetsService {
           ? r[5].toString().trim()
           : 'UPI';
       final notes = r.length > 6 ? r[6].toString() : '';
+      final matchedFlat = flats.cast<FlatModel?>().firstWhere(
+            (f) => f != null && (f.id == flatNo || f.flatNumber == flatNo),
+            orElse: () => null,
+          );
+      final resolvedId = matchedFlat?.id ?? flatNo;
+      final resolvedNo = matchedFlat?.flatNumber ?? flatNo;
       payments.add(
         MaintenancePayment(
-          id: '${flatNo}_$monthKey',
-          flatId: flatNo,
-          flatNumber: flatNo,
+          id: '${resolvedId}_$monthKey',
+          flatId: resolvedId,
+          flatNumber: resolvedNo,
           monthKey: monthKey,
           amountPaid: amt,
           isPaid: isPaid,

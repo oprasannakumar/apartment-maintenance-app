@@ -227,9 +227,16 @@
         let mBy = {};
         try { if (r[8]) mOcc = JSON.parse(r[8]); } catch (_) {}
         try { if (r[9]) mBy = JSON.parse(r[9]); } catch (_) {}
+        const parsedFloor = parseInt(r[1], 10);
+        const flatNo = String(r[0]).trim();
+        const block = String(r[10] || '').trim();
+        const floorLabel = String(r[11] || '').trim();
         return {
-          flatNumber: String(r[0]).trim(),
-          floor: parseInt(r[1] || '1', 10) || 1,
+          id: block ? `${block}-${flatNo}` : flatNo,
+          flatNumber: flatNo,
+          floor: Number.isNaN(parsedFloor) ? 1 : parsedFloor,
+          block,
+          floorLabel,
           isOccupied: String(r[2] || 'YES').toUpperCase() !== 'NO',
           occupiedBy: String(r[3] || 'OWNER').toLowerCase() === 'tenant' ? 'tenant' : 'owner',
           ownerName: String(r[4] || ''),
@@ -439,38 +446,46 @@
 
   function renderMaintenance() {
     const mKey = monthKey(selectedMonth);
-    const floors = Array.from(new Set(state.flats.map((f) => f.floor))).sort((a, b) => b - a);
-    const floorsHtml = floors.map((floor) => {
-      const flats = state.flats.filter((f) => f.floor === floor).sort((a, b) => a.flatNumber.localeCompare(b.flatNumber));
-      const paidCount = flats.filter((f) => state.payments.some((p) => p.monthKey === mKey && p.flatNumber === f.flatNumber && p.isPaid)).length;
-      const tiles = flats.map((f) => {
-        const pay = state.payments.find((p) => p.monthKey === mKey && p.flatNumber === f.flatNumber);
-        const isPaid = pay ? pay.isPaid : false;
-        const occ = isOccupiedForMonth(f, mKey);
-        const by = occupiedByForMonth(f, mKey);
-        const sub = !occ ? 'Vacant' : (by === 'tenant' ? (f.residentName || 'Tenant') : (f.ownerName || 'Owner'));
-        const rate = expectedFeeForFlat(f, selectedMonth);
+    const blocks = Array.from(new Set(state.flats.map((f) => f.block).filter(Boolean)));
+    const blockGroups = blocks.length > 1 ? blocks : [null];
+    const blocksHtml = blockGroups.map((blk) => {
+      const scopedFlats = blk ? state.flats.filter((f) => f.block === blk) : state.flats;
+      const floors = Array.from(new Set(scopedFlats.map((f) => f.floor))).sort((a, b) => b - a);
+      const floorsHtml = floors.map((floor) => {
+        const flats = scopedFlats.filter((f) => f.floor === floor).sort((a, b) => a.flatNumber.localeCompare(b.flatNumber));
+        const label = (flats[0] && flats[0].floorLabel) ? flats[0].floorLabel.toUpperCase() : (floor === 0 ? 'GF' : `FLOOR ${floor}`);
+        const paidCount = flats.filter((f) => state.payments.some((p) => p.monthKey === mKey && (p.flatNumber === f.id || p.flatNumber === f.flatNumber) && p.isPaid)).length;
+        const tiles = flats.map((f) => {
+          const pay = state.payments.find((p) => p.monthKey === mKey && (p.flatNumber === f.id || p.flatNumber === f.flatNumber));
+          const isPaid = pay ? pay.isPaid : false;
+          const occ = isOccupiedForMonth(f, mKey);
+          const by = occupiedByForMonth(f, mKey);
+          const sub = !occ ? 'Vacant' : (by === 'tenant' ? (f.residentName || 'Tenant') : (f.ownerName || 'Owner'));
+          const rate = expectedFeeForFlat(f, selectedMonth);
+          return `
+            <div class="flat-tile ${isPaid ? 'paid' : 'pending'}" onclick="window.__openFlat('${escapeHtml(f.flatNumber)}')">
+              <div class="flat-num">${escapeHtml(f.flatNumber)}</div>
+              <div class="flat-sub">${escapeHtml(sub)}</div>
+              <span class="flat-rate ${occ ? '' : 'vac'}">₹${Math.round(rate)} • ${occ ? 'Occ' : 'Vac'}</span>
+              <span class="flat-badge">${isPaid ? 'PAID' : 'PENDING'}</span>
+            </div>
+          `;
+        }).join('');
         return `
-          <div class="flat-tile ${isPaid ? 'paid' : 'pending'}" onclick="window.__openFlat('${escapeHtml(f.flatNumber)}')">
-            <div class="flat-num">${escapeHtml(f.flatNumber)}</div>
-            <div class="flat-sub">${escapeHtml(sub)}</div>
-            <span class="flat-rate ${occ ? '' : 'vac'}">₹${Math.round(rate)} • ${occ ? 'Occ' : 'Vac'}</span>
-            <span class="flat-badge">${isPaid ? 'PAID' : 'PENDING'}</span>
+          <div class="card">
+            <div class="floor-header">
+              <span class="floor-pill">${escapeHtml(label)}</span>
+              <span class="paid-pill">${paidCount} / ${flats.length} Paid</span>
+            </div>
+            <div class="flat-grid">${tiles}</div>
           </div>
         `;
       }).join('');
-      return `
-        <div class="card">
-          <div class="floor-header">
-            <span class="floor-pill">FLOOR ${floor}</span>
-            <span class="paid-pill">${paidCount} / ${flats.length} Paid</span>
-          </div>
-          <div class="flat-grid">${tiles}</div>
-        </div>
-      `;
+      const blkHeader = blk ? `<div style="font-weight:800;font-size:14px;color:#1e3a8a;margin:8px 4px">${escapeHtml(blk)}</div>` : '';
+      return blkHeader + floorsHtml;
     }).join('');
 
-    tabContent.innerHTML = monthBarHtml() + floorsHtml;
+    tabContent.innerHTML = monthBarHtml() + blocksHtml;
     wireMonthBar();
   }
 

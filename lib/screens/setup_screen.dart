@@ -17,6 +17,9 @@ class _SetupScreenState extends State<SetupScreen> {
   final _occupiedRateCtrl = TextEditingController(text: '1500');
   final _vacantRateCtrl = TextEditingController(text: '1000');
   final _openingBalanceCtrl = TextEditingController(text: '0');
+  final _blocksCtrl = TextEditingController();
+  String _namingStyle = 'numeric';
+  String _groundFloorMode = 'none';
 
   @override
   void dispose() {
@@ -26,7 +29,50 @@ class _SetupScreenState extends State<SetupScreen> {
     _occupiedRateCtrl.dispose();
     _vacantRateCtrl.dispose();
     _openingBalanceCtrl.dispose();
+    _blocksCtrl.dispose();
     super.dispose();
+  }
+
+  List<String> get _parsedBlocks => _blocksCtrl.text
+      .split(',')
+      .map((b) => b.trim())
+      .where((b) => b.isNotEmpty)
+      .toList();
+
+  String _previewText() {
+    final floors = (int.tryParse(_floorsCtrl.text.trim()) ?? 5).clamp(1, 50);
+    final units =
+        (int.tryParse(_flatsPerFloorCtrl.text.trim()) ?? 4).clamp(1, 30);
+    final startFloor =
+        (_groundFloorMode == 'gf' || _groundFloorMode == 'cellar_then_gf')
+            ? 0
+            : 1;
+    final sampleLines = <String>[];
+    final maxShow = floors < 3 ? floors : 3;
+    for (int i = 0; i < maxShow; i++) {
+      final f = startFloor + i;
+      final label = ApartmentProvider.defaultFloorLabel(
+        f,
+        _groundFloorMode,
+        _namingStyle,
+      );
+      final flats = List.generate(
+        units < 3 ? units : 3,
+        (u) => ApartmentProvider.defaultFlatNumber(
+          floor: f,
+          unit: u + 1,
+          namingStyle: _namingStyle,
+          groundFloorMode: _groundFloorMode,
+        ),
+      );
+      final suffix = units > 3 ? ', ...' : '';
+      sampleLines.add('$label: ${flats.join(', ')}$suffix');
+    }
+    if (floors > 3) sampleLines.add('...');
+    final blocks = _parsedBlocks;
+    final blockPrefix =
+        blocks.isEmpty ? 'Single Building' : 'Blocks: ${blocks.join(', ')}';
+    return '$blockPrefix\n${sampleLines.join('\n')}';
   }
 
   @override
@@ -149,7 +195,108 @@ class _SetupScreenState extends State<SetupScreen> {
                     fillColor: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _blocksCtrl,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Blocks / Towers (Optional)',
+                    hintText: 'e.g. Block A, Block B (leave blank for single)',
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Flat Numbering Style',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('101, 102, 201...'),
+                        selected: _namingStyle == 'numeric',
+                        onSelected: (_) =>
+                            setState(() => _namingStyle = 'numeric'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceChip(
+                        label: const Text('GF1, FF1, SF1...'),
+                        selected: _namingStyle == 'floor_prefix',
+                        onSelected: (_) =>
+                            setState(() => _namingStyle = 'floor_prefix'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Ground Floor Convention',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Starts at 1st Floor'),
+                      selected: _groundFloorMode == 'none',
+                      onSelected: (_) =>
+                          setState(() => _groundFloorMode = 'none'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Ground = GF'),
+                      selected: _groundFloorMode == 'gf',
+                      onSelected: (_) =>
+                          setState(() => _groundFloorMode = 'gf'),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Ground = Cellar, 1st = GF'),
+                      selected: _groundFloorMode == 'cellar_then_gf',
+                      onSelected: (_) =>
+                          setState(() => _groundFloorMode = 'cellar_then_gf'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Layout Preview',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E3A8A),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _previewText(),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF1E293B),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -179,6 +326,9 @@ class _SetupScreenState extends State<SetupScreen> {
                                   _openingBalanceCtrl.text.trim(),
                                 ) ??
                                 0,
+                            blocks: _parsedBlocks,
+                            namingStyle: _namingStyle,
+                            groundFloorMode: _groundFloorMode,
                           );
                     },
                     child: const Text(

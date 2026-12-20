@@ -18,15 +18,23 @@ class FloorsMaintenanceScreen extends StatefulWidget {
 
 class _FloorsMaintenanceScreenState extends State<FloorsMaintenanceScreen> {
   bool _descendingFloors = false;
+  String? _selectedBlock;
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ApartmentProvider>();
-    final totalFloors = provider.settings.totalFloors;
-    final floors = List.generate(
-      totalFloors,
-      (i) => _descendingFloors ? totalFloors - i : i + 1,
-    );
+    final blocks = provider.availableBlocks;
+    final activeBlock =
+        (_selectedBlock != null && blocks.contains(_selectedBlock))
+            ? _selectedBlock
+            : null;
+    final blocksToRender =
+        blocks.isEmpty ? <String?>[null] : (activeBlock != null ? [activeBlock] : blocks.cast<String?>());
+
+    List<int> orderedFloors(String? block) {
+      final list = provider.getFloorsForBlock(block);
+      return _descendingFloors ? list.reversed.toList() : list;
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -211,45 +219,86 @@ class _FloorsMaintenanceScreenState extends State<FloorsMaintenanceScreen> {
           ),
           const SizedBox(height: 12),
 
-          for (final floor in floors)
-            FloorGridWidget(
-              floor: floor,
-              flats: provider.getFlatsForFloor(floor),
-              provider: provider,
-              onFlatTap: (flat) {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => RecordPaymentSheet(
-                    flat: flat,
-                    expectedAmount: provider.expectedFeeForFlat(flat),
-                    existingPayment: provider.getPaymentForFlat(flat.id),
-                    month: provider.selectedMonth,
-                    onSave: (amt, isPaid, paidVia, notes, paidDate) {
-                      provider.recordMaintenancePayment(
-                        flat: flat,
-                        amount: amt,
-                        isPaid: isPaid,
-                        paidVia: paidVia,
-                        notes: notes,
-                        paidDate: paidDate,
-                      );
-                    },
+          if (blocks.length > 1) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('All Blocks'),
+                    selected: activeBlock == null,
+                    onSelected: (_) => setState(() => _selectedBlock = null),
                   ),
-                );
-              },
-              onFlatLongPress: provider.isViewerMode
-                  ? (_) {}
-                  : (flat) {
-                      showDialog(
-                        context: context,
-                        builder: (_) => EditFlatDialog(
-                          flat: flat,
-                          onSave: provider.updateFlat,
-                        ),
-                      );
-                    },
+                  const SizedBox(width: 8),
+                  for (final b in blocks) ...[
+                    ChoiceChip(
+                      label: Text(b),
+                      selected: activeBlock == b,
+                      onSelected: (_) => setState(() => _selectedBlock = b),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
             ),
+            const SizedBox(height: 10),
+          ],
+
+          for (final block in blocksToRender) ...[
+            if (block != null && blocks.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 8, left: 4),
+                child: Text(
+                  block,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1E3A8A),
+                  ),
+                ),
+              ),
+            for (final floor in orderedFloors(block))
+              FloorGridWidget(
+                floor: floor,
+                blockName: block,
+                floorLabel: provider.floorLabelFor(floor, block),
+                flats: provider.getFlatsForFloor(floor, block: block),
+                provider: provider,
+                onFlatTap: (flat) {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => RecordPaymentSheet(
+                      flat: flat,
+                      expectedAmount: provider.expectedFeeForFlat(flat),
+                      existingPayment: provider.getPaymentForFlat(flat.id),
+                      month: provider.selectedMonth,
+                      onSave: (amt, isPaid, paidVia, notes, paidDate) {
+                        provider.recordMaintenancePayment(
+                          flat: flat,
+                          amount: amt,
+                          isPaid: isPaid,
+                          paidVia: paidVia,
+                          notes: notes,
+                          paidDate: paidDate,
+                        );
+                      },
+                    ),
+                  );
+                },
+                onFlatLongPress: provider.isViewerMode
+                    ? (_) {}
+                    : (flat) {
+                        showDialog(
+                          context: context,
+                          builder: (_) => EditFlatDialog(
+                            flat: flat,
+                            onSave: provider.updateFlat,
+                          ),
+                        );
+                      },
+              ),
+          ],
         ],
       ),
     );
